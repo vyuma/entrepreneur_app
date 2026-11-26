@@ -82,6 +82,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   jwt: { maxAge: SESSION_MAX_AGE },
   providers: [
     Discord({
+      // Discord は認可レスポンスに iss (RFC 9207) を付けて返すようになったが、
+      // Auth.js の Discord プロバイダは issuer を持たないためプレースホルダの
+      // https://authjs.dev と比較され、全ログインが
+      // 「unexpected "iss" (issuer) response parameter value」で落ちる。
+      // 期待値を Discord の実際の issuer に合わせて回避する。
+      // token / userinfo は絶対URLなので discovery は走らず、追加リクエストもない。
+      issuer: "https://discord.com",
       authorization: {
         params: { scope: "identify email guilds.members.read" },
       },
