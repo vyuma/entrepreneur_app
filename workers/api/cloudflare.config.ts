@@ -1,6 +1,6 @@
 import { bindings, defineConfig, exports, triggers } from "cf/config";
 
-// アントレアプリの API と Discord Bot（Hono + D1 + Durable Object）。旧 FastAPI + discord.py (back/) の置き換え。
+// アントレアプリの API と Discord Bot（Hono + D1）。旧 FastAPI + discord.py (back/) の置き換え。
 //
 // インターネットに出すのは Discord の Interactions（/discord/*）だけ。
 // /api/* は画面側の Worker (entrepreneur-web) からサービスバインディングで呼ぶので公開しない。
@@ -23,19 +23,19 @@ export default defineConfig({
 		},
 		triggers: [
 			triggers.fetch({ pattern: "entrepreneur.nuestar.app/discord/*", zone: "nuestar.app" }),
-			// Gateway 接続の見張り・未投稿の活動申請・締切リマインド
+			// 未投稿の活動申請・締切リマインド
 			triggers.scheduled({ schedule: "*/5 * * * *" }),
 		],
 		exports: {
-			// Discord Gateway への常時接続（times チャンネルの投稿から作業時間を記録する）
-			DiscordGateway: exports.durableObject({ storage: "sqlite" }),
+			// times の投稿を受信していた常時接続。廃止したので削除を宣言している（デプロイ後は消してよい）
+			DiscordGateway: exports.durableObject({ state: "deleted" }),
 		},
 		env: {
 			DB: bindings.d1({ id: "a7567b7f-1fdd-46ab-a10e-1f274a7c6ac9", name: "entrepreneur" }),
 			APP_URL: bindings.text("https://entrepreneur.nuestar.app"),
 			// コンペ情報の取得元。nuestar.app への移行が終わったら https://nuestar.app に変える
 			COMPETITION_API_URL: bindings.text("https://nuestar.yuma-dev.uk"),
-			// "true" のときだけ Discord への投稿・Gateway 接続を行う。
+			// "true" のときだけ Discord への投稿を行う。
 			// 旧 Bot (back/) と同時に動かすと二重に反応するので、旧 Bot に戻すときは "false" にする。
 			DISCORD_ENABLED: bindings.text("true"),
 

@@ -11,6 +11,8 @@ export default defineConfig(async () => {
 				config: "./cloudflare.config.ts",
 				miniflare: {
 					bindings: {
+						// テストから本物の Discord に送らないよう、本番設定に関わらず無効にする
+						DISCORD_ENABLED: "false",
 						INTERNAL_API_SECRET: "test-secret",
 						MASTER_DISCORD_ID: "1",
 						DISCORD_GUILD_ID: "100",

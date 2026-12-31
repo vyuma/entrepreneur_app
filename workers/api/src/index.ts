@@ -4,7 +4,6 @@
 // /discord/interactions : Discord のコマンド・ボタン（公開。Ed25519 署名で検証）
 
 import { Hono } from "hono";
-import { DiscordGateway } from "./bot/gateway";
 import { type Interaction, handleInteraction, verifySignature } from "./bot/interactions";
 import { sendReminders } from "./bot/reminders";
 import type { AppEnv, Env } from "./env";
@@ -16,12 +15,6 @@ import { morning } from "./routes/morning";
 import { activities, books, competitions, dashboard, goals, portfolio, todos } from "./routes/work";
 import { publishPending } from "./services/activities";
 import { pruneCache } from "./services/competitions";
-
-export { DiscordGateway };
-
-// ctx.exports の型は設定の entrypoint が文字列だと推論されないので、ここで補う
-const gateway = (ctx: ExecutionContext) =>
-	(ctx.exports as unknown as { DiscordGateway: DurableObjectNamespace<DiscordGateway> }).DiscordGateway.getByName("main");
 
 const app = new Hono<AppEnv>();
 
@@ -50,11 +43,10 @@ app.use("/api/*", async (c, next) => {
 	await next();
 });
 
-app.get("/api/health", async (c) =>
+app.get("/api/health", (c) =>
 	c.json({
 		status: "ok",
 		discord_enabled: c.env.DISCORD_ENABLED === "true",
-		gateway: await gateway(c.executionCtx as ExecutionContext).status(),
 	}),
 );
 
@@ -78,8 +70,8 @@ app.route("/api/books", books);
 
 export default {
 	fetch: app.fetch,
-	async scheduled(_controller, env, ctx) {
-		const jobs = { gateway: gateway(ctx).ensure(), activities: publishPending(env), reminders: sendReminders(env), cache: pruneCache(env) };
+	async scheduled(_controller, env) {
+		const jobs = { activities: publishPending(env), reminders: sendReminders(env), cache: pruneCache(env) };
 		const results = await Promise.allSettled(Object.values(jobs));
 		results.forEach((r, i) => {
 			if (r.status === "rejected") console.error("定期処理に失敗", Object.keys(jobs)[i], r.reason);

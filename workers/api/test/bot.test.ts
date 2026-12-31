@@ -1,11 +1,9 @@
-import { env, runInDurableObject } from "cloudflare:test";
+import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { type Interaction, handleInteraction, verifySignature } from "../src/bot/interactions";
 import { sendReminders } from "../src/bot/reminders";
-import { recordTimeMessage } from "../src/bot/time-message";
 import { all, first, insert } from "../src/db";
-import type { DiscordGateway } from "../src/index";
 import { addDays, nowDb, todayJst } from "../src/time";
 
 const api = exports.default as unknown as { fetch: typeof fetch };
@@ -230,19 +228,6 @@ describe("活動実績の審査", () => {
 	});
 });
 
-describe("times の投稿", () => {
-	const m = { id: "9", channel_id: "ch-u1", content: "今日は2時間やった", author: { id: "11" } };
-	it("本人のチャンネルだけ記録し、同じ投稿は 1 回だけ", async () => {
-		await recordTimeMessage(live, m);
-		await recordTimeMessage(live, m);
-		await recordTimeMessage(live, { ...m, id: "10", channel_id: "other" });
-		await recordTimeMessage(live, { ...m, id: "11", author: { id: "11", bot: true } });
-		await recordTimeMessage(live, { ...m, id: "12", content: "おはよう" });
-		expect(await all(env.DB, "SELECT id, minutes FROM time_logs")).toEqual([{ id: "discord:9", minutes: 120 }]);
-		expect(calls).toHaveLength(2);
-	});
-});
-
 it("締切 3 日前のリマインドは 1 回だけ。無効時は送らない", async () => {
 	await insert(env.DB, "competition_entries", {
 		id: "e1",
@@ -259,79 +244,4 @@ it("締切 3 日前のリマインドは 1 回だけ。無効時は送らない"
 	await sendReminders(live);
 	expect(calls).toHaveLength(1);
 	expect(calls[0].path).toBe("/channels/ch-u1/messages");
-});
-
-describe("Gateway", () => {
-	const ns = (exports as unknown as { DiscordGateway: DurableObjectNamespace<DiscordGateway> }).DiscordGateway;
-	/** 偽の Discord。送られてきたものを sent に貯め、server から好きなものを送れる */
-	const fakeDiscord = () => {
-		const servers: WebSocket[] = [];
-		const sent: { op: number; d: Record<string, unknown> }[] = [];
-		const urls: string[] = [];
-		vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
-			const url = String(input);
-			if (url.includes("/api/v10/")) return Response.json({ id: "1" });
-			urls.push(url);
-			const { 0: client, 1: server } = new WebSocketPair();
-			server.accept();
-			server.addEventListener("message", (e) => sent.push(JSON.parse(e.data as string)));
-			servers.push(server);
-			return new Response(null, { status: 101, webSocket: client });
-		});
-		return { servers, sent, urls, push: (o: unknown) => servers.at(-1)?.send(JSON.stringify(o)) };
-	};
-	const until = (f: () => boolean | Promise<boolean>) => vi.waitFor(async () => expect(await f()).toBe(true), 3000);
-	const enable = (o: DiscordGateway) => {
-		(o as unknown as { env: typeof live }).env = live;
-	};
-
-	it("無効なら接続しない", async () => {
-		const d = fakeDiscord();
-		await runInDurableObject(ns.getByName("off"), (o: DiscordGateway) => o.ensure());
-		expect(d.urls).toHaveLength(0);
-	});
-
-	it("接続 → 記録 → 切断 → 続きから再開", async () => {
-		const d = fakeDiscord();
-		await runInDurableObject(ns.getByName("t1"), async (o: DiscordGateway, state) => {
-			enable(o);
-			await o.ensure();
-			d.push({ op: 10, d: { heartbeat_interval: 40000 } });
-			await until(() => d.sent.some((s) => s.op === 2));
-			expect(d.sent.find((s) => s.op === 2)?.d.intents).toBe(33280);
-			d.push({ op: 0, t: "READY", s: 1, d: { session_id: "S", resume_gateway_url: "wss://resume.discord.gg" } });
-			d.push({ op: 0, t: "MESSAGE_CREATE", s: 2, d: { id: "50", channel_id: "ch-u1", content: "30分", author: { id: "11" } } });
-			await until(async () => (await first(env.DB, "SELECT id FROM time_logs WHERE id = 'discord:50'")) !== null);
-			await until(async () => (await state.storage.get<{ seq: number }>("session"))?.seq === 2);
-			expect(await o.status()).toMatchObject({ connected: true, ready: true });
-
-			// Discord からの再接続要求
-			d.push({ op: 7, d: null });
-			await until(() => d.servers.length === 2);
-			expect(d.urls[1]).toContain("resume.discord.gg");
-			d.push({ op: 10, d: { heartbeat_interval: 40000 } });
-			await until(() => d.sent.some((s) => s.op === 6));
-			expect(d.sent.find((s) => s.op === 6)?.d).toMatchObject({ session_id: "S", seq: 2 });
-
-			// サーバー側から切れたら、待ち時間のあとに張り直す
-			d.servers[1].close(4000);
-			await until(async () => !(await o.status()).connected);
-			expect((await state.storage.getAlarm())! - Date.now()).toBeLessThan(5000);
-			await state.storage.deleteAll();
-			await state.storage.deleteAlarm();
-		});
-	});
-
-	it("トークンの誤りでは接続を繰り返さない", async () => {
-		const d = fakeDiscord();
-		await runInDurableObject(ns.getByName("t2"), async (o: DiscordGateway, state) => {
-			enable(o);
-			await o.ensure();
-			d.servers[0].close(4004);
-			await until(async () => (await o.status()).fatal === 4004);
-			await o.ensure();
-			expect(d.urls).toHaveLength(1);
-			expect(await state.storage.getAlarm()).toBeNull();
-		});
-	});
 });
