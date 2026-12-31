@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { apiFetch } from "@/lib/api";
+import { avatarSrc } from "@/lib/avatar";
 import { POINTS_LADDER, resolveTier, TIER_STYLES } from "@/lib/tiers";
 import type { Portfolio } from "@/types/competition";
 import PortfolioActions from "./PortfolioActions";
@@ -68,7 +69,8 @@ export default async function PortfolioPage({
             >
               {portfolio.avatar_url ? (
                 <Image
-                  src={portfolio.avatar_url}
+                  src={avatarSrc(portfolio.avatar_url, 256)}
+                  unoptimized
                   alt={portfolio.username}
                   width={64}
                   height={64}

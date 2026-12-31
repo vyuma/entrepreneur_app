@@ -43,6 +43,17 @@ export default async function CompetitionsPage({
   let search: CompetitionSearch | null = null;
   let error: string | null = null;
 
+  // 一覧と同時に取り始める（失敗は下の await で扱う）
+  const searching: Promise<CompetitionSearch> | null =
+    activeTab === "recommend"
+      ? apiFetch(
+          q
+            ? `/api/competitions/search?q=${encodeURIComponent(q)}&limit=30`
+            : `/api/competitions/recommended?discord_id=${discordId}&limit=12`,
+        )
+      : null;
+  searching?.catch(() => {});
+
   try {
     const typeParam = type ? `&type=${encodeURIComponent(type)}` : "";
     [list, internalEvents, entries] = await Promise.all([
@@ -55,15 +66,9 @@ export default async function CompetitionsPage({
       "コンペ情報を取得できませんでした。時間をおいて再読み込みしてください。";
   }
 
-  if (activeTab === "recommend") {
+  if (searching) {
     try {
-      search = q
-        ? await apiFetch(
-            `/api/competitions/search?q=${encodeURIComponent(q)}&limit=30`,
-          )
-        : await apiFetch(
-            `/api/competitions/recommended?discord_id=${discordId}&limit=12`,
-          );
+      search = await searching;
     } catch {
       error = "推薦の取得に失敗しました。";
     }

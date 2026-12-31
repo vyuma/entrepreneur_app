@@ -7,8 +7,8 @@ import type { DashboardSummary } from "@/types/competition";
 import { EMPTY_STATUS, type LoginBonusStatus } from "@/types/login-bonus";
 import DashboardSettings from "./DashboardSettings";
 import EntrySummaryCard from "./EntrySummaryCard";
+import LazyMonthlyChart from "./LazyMonthlyChart";
 import LoginBonusCard from "./LoginBonusCard";
-import MonthlyChart from "./MonthlyChart";
 import TimeProgressCard from "./TimeProgressCard";
 import UpcomingDeadlines from "./UpcomingDeadlines";
 import WeekCalendar from "./WeekCalendar";
@@ -125,15 +125,15 @@ export default async function DashboardPage() {
               </p>
               {summary.monthly.length === 0 ? (
                 <p className="text-sm text-zinc-400 leading-relaxed">
-                  Discordの専用チャンネルに投稿すると記録されます。
+                  Discordで /time コマンドを使うと記録されます。
                   <br />
                   例:{" "}
                   <code className="rounded bg-zinc-100 px-1 text-xs dark:bg-zinc-800">
-                    2時間勉強した
+                    /time 時間:2
                   </code>
                 </p>
               ) : (
-                <MonthlyChart
+                <LazyMonthlyChart
                   data={summary.monthly}
                   currentYear={now.getFullYear()}
                   currentMonth={now.getMonth() + 1}

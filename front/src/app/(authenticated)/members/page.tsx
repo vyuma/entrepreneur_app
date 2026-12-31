@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { apiFetch } from "@/lib/api";
+import { avatarSrc } from "@/lib/avatar";
 
 type Member = {
   id: string;
@@ -167,7 +168,8 @@ export default async function MembersPage({
             <div className="flex items-center gap-3">
               {m.avatar_url ? (
                 <Image
-                  src={m.avatar_url}
+                  src={avatarSrc(m.avatar_url)}
+                  unoptimized
                   alt={m.username}
                   width={48}
                   height={48}

@@ -141,19 +141,13 @@ export default async function ActivitiesPage() {
   const session = await auth();
   const discordId = session!.user.discordId;
 
-  let myActivities: Activity[] = [];
-  let allApproved: Activity[] = [];
-
-  try {
-    myActivities = await apiFetch(`/api/activities?discord_id=${discordId}`);
-  } catch {
-    // バックエンド未起動時は空リスト
-  }
-  try {
-    allApproved = await apiFetch("/api/activities");
-  } catch {
-    // バックエンド未起動時は空リスト
-  }
+  // 取得できなかったほうは空リストにする
+  const load = (path: string): Promise<Activity[]> =>
+    apiFetch(path).catch(() => []);
+  const [myActivities, allApproved] = await Promise.all([
+    load(`/api/activities?discord_id=${discordId}`),
+    load("/api/activities"),
+  ]);
 
   // 自分の承認済みを除いた全体リスト
   const myIds = new Set(myActivities.map((a) => a.id));

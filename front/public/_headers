@@ -1,0 +1,6 @@
+# ファイル名に内容のハッシュが入っているので、ブラウザに長く覚えさせてよい
+/_next/static/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/logo.webp
+  Cache-Control: public, max-age=604800

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type SVGProps, useEffect, useState } from "react";
 
-const LOGO_SRC = "/image.png" as const;
+const LOGO_SRC = "/logo.webp" as const;
 // サイドバーの幅は w-64 (16rem)。layout.tsx の lg:pl-64 と対応している
 
 type IconProps = SVGProps<SVGSVGElement>;
@@ -321,6 +321,7 @@ function Logo() {
       <span className="relative block h-10 w-32 shrink-0 overflow-hidden">
         <Image
           src={LOGO_SRC}
+          unoptimized
           alt="NueStar logo"
           fill
           priority

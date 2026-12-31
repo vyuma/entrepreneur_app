@@ -393,7 +393,7 @@ Discordで `/time` コマンドを使います。
 ```bash
 cd workers/api
 npm install
-npx cf d1 raw DB-entrepreneur-api --local "--sql=$(cat migrations/0001_init.sql)"  # 初回のみ
+npx cf d1 migrations apply <DATABASE_ID> --local --dir migrations   # 初回のみ。ID は cloudflare.config.ts にある
 npm run dev -- --port 8791   # ローカルの値は .env.local に書く（INTERNAL_API_SECRET など）
 npm run typecheck && npm test
 npm run deploy

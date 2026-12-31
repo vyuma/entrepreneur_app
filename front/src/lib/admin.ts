@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { auth } from "@/auth";
 import { apiFetch } from "@/lib/api";
 import type { AdminMe } from "@/types/admin";
@@ -13,8 +14,9 @@ const GUEST: AdminMe = {
  * ログイン中ユーザーの権限を取得する。
  * バックエンドが落ちている場合も権限なし扱いにフォールバックする
  * （フェイルクローズ：判定できないときは管理機能を見せない）。
+ * 同じリクエスト内では 1 回だけ問い合わせる。
  */
-export async function getAdminMe(): Promise<AdminMe> {
+export const getAdminMe = cache(async (): Promise<AdminMe> => {
   const session = await auth();
   const discordId = session?.user.discordId;
   if (!discordId) return GUEST;
@@ -24,4 +26,4 @@ export async function getAdminMe(): Promise<AdminMe> {
   } catch {
     return GUEST;
   }
-}
+});

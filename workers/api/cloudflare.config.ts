@@ -33,8 +33,8 @@ export default defineConfig({
 		env: {
 			DB: bindings.d1({ id: "a7567b7f-1fdd-46ab-a10e-1f274a7c6ac9", name: "entrepreneur" }),
 			APP_URL: bindings.text("https://entrepreneur.nuestar.app"),
-			// コンペ情報の取得元。nuestar.app への移行が終わったら https://nuestar.app に変える
-			COMPETITION_API_URL: bindings.text("https://nuestar.yuma-dev.uk"),
+			// コンペ情報の取得元（nuestar-api）
+			COMPETITION_API_URL: bindings.text("https://nuestar.app"),
 			// "true" のときだけ Discord への投稿を行う。
 			// 旧 Bot (back/) と同時に動かすと二重に反応するので、旧 Bot に戻すときは "false" にする。
 			DISCORD_ENABLED: bindings.text("true"),
