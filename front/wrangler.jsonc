@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "entrepreneur-web",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "observability": { "enabled": true },
+  "workers_dev": false,
+  "preview_urls": false,
+
+  // /discord/* だけは entrepreneur-api 側のルートが優先される
+  "routes": [{ "pattern": "entrepreneur.nuestar.app", "custom_domain": true }],
+
+  // API は非公開。ここからだけ呼べる
+  "services": [{ "binding": "API", "service": "entrepreneur-api" }]
+
+  // シークレット（wrangler secret put で登録）:
+  //   AUTH_SECRET          セッション Cookie の暗号化
+  //   AUTH_DISCORD_ID      Discord OAuth2 の Client ID
+  //   AUTH_DISCORD_SECRET  Discord OAuth2 の Client Secret
+  //   DISCORD_GUILD_ID     ログインを許可するサーバー
+  //   INTERNAL_API_SECRET  entrepreneur-api と同じ値
+}

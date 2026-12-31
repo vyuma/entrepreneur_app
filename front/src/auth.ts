@@ -1,5 +1,6 @@
 import NextAuth from "next-auth";
 import Discord from "next-auth/providers/discord";
+import { backendFetch } from "@/lib/backend";
 import { fetchWithRetry } from "@/lib/fetch-retry";
 
 /** ユーザー同期に失敗した後、次に再試行するまでの間隔 */
@@ -28,38 +29,20 @@ async function syncUser(input: {
   displayName?: string | null;
   avatarUrl?: string | null;
 }): Promise<boolean> {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-  const secret = process.env.INTERNAL_API_SECRET;
-  if (!apiUrl || !secret) {
-    console.error(
-      "[auth] NEXT_PUBLIC_API_URL / INTERNAL_API_SECRET が未設定です",
-    );
-    return false;
-  }
-
-  const res = await fetchWithRetry(
-    `${apiUrl}/api/users`,
-    {
+  let res: Response;
+  try {
+    res = await backendFetch("/api/users", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Internal-Token": secret,
-      },
       body: JSON.stringify({
         discord_id: input.discordId,
         username: input.username,
         display_name: input.displayName ?? null,
         avatar_url: input.avatarUrl ?? null,
       }),
-    },
-    // バックエンドはローカル/同一ネットワーク想定なので短く切り上げる
-    { retries: 1, timeoutMs: 3000 },
-  );
-
-  if (res === null) {
-    console.error(
-      `[auth] バックエンド (${apiUrl}) に接続できません。起動しているか確認してください。`,
-    );
+      signal: AbortSignal.timeout(5000),
+    });
+  } catch (err) {
+    console.error("[auth] バックエンドに接続できません:", err);
     return false;
   }
   if (!res.ok) {

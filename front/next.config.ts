@@ -13,3 +13,6 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+// next dev でも getCloudflareContext() を使えるようにする
+import("@opennextjs/cloudflare").then((m) => m.initOpenNextCloudflareForDev());

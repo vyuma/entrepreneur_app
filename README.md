@@ -382,113 +382,46 @@ Discordの自分のチャンネルに作業時間を含む投稿をするだけ�
 
 ## 開発者向け：セットアップ
 
-### 必要な環境
+本番はすべて Cloudflare で動きます。
 
-- Node.js 18以上
-- Python 3.13以上
-- [uv](https://docs.astral.sh/uv/) (Pythonパッケージマネージャ)
-- Discordアプリケーション (Bot Token + OAuth2)
+| 場所 | Worker | 役割 |
+|------|--------|------|
+| `front/` | `entrepreneur-web` | 画面（Next.js + OpenNext）。`https://entrepreneur.nuestar.app` |
+| `workers/api/` | `entrepreneur-api` | API・Discord Bot（Hono + D1 + Durable Object）。公開するのは `/discord/*` だけで、API は画面からのサービスバインディングでのみ呼べる |
+| `back/` | — | 移行前の FastAPI + discord.py。移行の完了までの控え |
 
-### 1. リポジトリのクローン
+必要なもの: Node.js 24 以上
 
-```bash
-git clone <repository-url>
-cd entrepreneur_app
-```
-
-### 2. バックエンドのセットアップ
-
-バックエンドのPython環境は [uv](https://docs.astral.sh/uv/) で管理しています。
+### API・Bot（`workers/api`）
 
 ```bash
-cd back
-
-# 依存パッケージのインストール (pyproject.toml / uv.lock から仮想環境を作成)
-uv sync
-
-# 環境変数の設定
-cp .env.example .env
-# .envを編集して各値を設定
-
-# DBマイグレーション
-uv run alembic upgrade head
-
-# 開発サーバー起動 (API + Discord Bot)
-uv run python -m app.dev_runner
+cd workers/api
+npm install
+npx cf d1 raw DB-entrepreneur-api --local "--sql=$(cat migrations/0001_init.sql)"  # 初回のみ
+npm run dev -- --port 8791   # ローカルの値は .env.local に書く（INTERNAL_API_SECRET など）
+npm run typecheck && npm test
+npm run deploy
 ```
 
-> **Tips:**
-> - 新しい依存パッケージを追加する場合は `uv add <package>` を実行してください。
-> - `uv run <command>` を使うと、仮想環境を都度activateせずにコマンドを実行できます。
-> - 仮想環境を直接利用したい場合は `source .venv/bin/activate` でactivateできます。
+- DB の変更: `migrations/` に SQL を追加し、`npx cf d1 migrations apply <DATABASE_ID> --dir migrations` のあとにデプロイ
+- コマンドの変更: `src/bot/commands.json` を直して `python3 scripts/register_commands.py --env <.env>`
+- `DISCORD_ENABLED`（`cloudflare.config.ts`）が `"true"` のときだけ Discord への投稿と常時接続を行う
 
-**.env の設定例 (バックエンド):**
-```env
-DATABASE_URL=sqlite:///./app.db
-DISCORD_BOT_TOKEN=your_bot_token
-DISCORD_GUILD_ID=your_guild_id
-DISCORD_ADMIN_CHANNEL_ID=your_admin_channel_id
-DISCORD_CATEGORY_ID=your_category_id
-DISCORD_INTRO_CHANNEL_ID=your_intro_channel_id
-INTERNAL_API_SECRET=your_secret
-```
-
-### 3. フロントエンドのセットアップ
+### 画面（`front`）
 
 ```bash
 cd front
-
-# 依存パッケージのインストール
 npm install
-
-# 環境変数の設定
-cp .env.example .env
-# .envを編集して各値を設定
-
-# 開発サーバー起動
-npm run dev
+npm run dev      # .env.local に NEXT_PUBLIC_API_URL=http://localhost:8791 と各シークレットを書く
+npm run deploy   # 初回だけ scripts/first-deploy.sh（シークレットも登録する）
 ```
 
-**.env の設定例 (フロントエンド):**
-```env
-AUTH_SECRET=your_auth_secret
-AUTH_DISCORD_ID=your_discord_client_id
-AUTH_DISCORD_SECRET=your_discord_client_secret
-DISCORD_GUILD_ID=your_guild_id
-NEXT_PUBLIC_API_URL=http://localhost:8000
-INTERNAL_API_SECRET=your_secret
-```
+必要なシークレットは `front/wrangler.jsonc` と `workers/api/cloudflare.config.ts` に書いてあります。
+Discord Developer Portal の OAuth2 には `<画面のURL>/api/auth/callback/discord` を登録します。
 
-### 4. アクセス
+### データの移し替え
 
-| サービス | URL |
-|---------|-----|
-| フロントエンド | http://localhost:3000 |
-| バックエンドAPI | http://localhost:8000 |
-| APIドキュメント | http://localhost:8000/docs |
-
-### 技術スタック
-
-| 領域 | 技術 |
-|------|------|
-| フロントエンド | Next.js (App Router), TypeScript, Tailwind CSS |
-| 認証 | NextAuth v5 (Discord OAuth) |
-| バックエンド | FastAPI, Python |
-| データベース | SQLite + SQLAlchemy + Alembic |
-| Discord Bot | discord.py |
-
----
-
-## ユーザーフロー全体図
-
-```
-[ログイン]
-    │ Discord OAuth
-    ↓
-[ダッシュボード]
-    ├─→ [作業時間をDiscordに投稿] → タイムログ自動記録 → ポイント加算
-    ├─→ [活動実績を申請] → 管理者審査 → 承認でポイント加算
-    ├─→ [ポイント画面] → バッジ確認
-    ├─→ [メンバー一覧] → 他メンバーのプロフィール閲覧
-    └─→ [プロフィール編集] → 自己紹介チャンネルに自動投稿
+```bash
+cd workers/api
+python3 scripts/sqlite_to_d1.py --db <app.db> --apply <DATABASE_ID>   # D1 の中身を入れ替える
 ```

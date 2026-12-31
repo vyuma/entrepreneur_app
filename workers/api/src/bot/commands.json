@@ -1,0 +1,48 @@
+[
+	{
+		"name": "todo",
+		"description": "TODO を作成します",
+		"options": [
+			{ "type": 3, "name": "title", "description": "やること（詳細はこのあとUIで任意入力できます）", "required": true },
+			{
+				"type": 4,
+				"name": "priority",
+				"description": "優先度（省略時は中）",
+				"choices": [
+					{ "name": "高", "value": 2 },
+					{ "name": "中", "value": 1 },
+					{ "name": "低", "value": 0 }
+				]
+			},
+			{ "type": 3, "name": "goal", "description": "紐づける目標（入力すると候補が出ます）", "autocomplete": true }
+		]
+	},
+	{ "name": "todos", "description": "自分の未完了 TODO を表示します" },
+	{
+		"name": "goal",
+		"description": "目標を立てます",
+		"options": [
+			{ "type": 3, "name": "goal", "description": "目標（詳細と期限はこのあとUIで任意入力できます）", "required": true },
+			{ "type": 3, "name": "deadline", "description": "期限（任意・2026-12-31 の形式）" }
+		]
+	},
+	{ "name": "goals", "description": "自分の目標を表示します" },
+	{
+		"name": "time",
+		"description": "作業時間を報告します",
+		"options": [
+			{ "type": 4, "name": "時間", "description": "作業した時間数（例: 2）", "min_value": 0, "max_value": 12 },
+			{ "type": 4, "name": "分", "description": "作業した分数（例: 30）", "min_value": 0, "max_value": 720 },
+			{ "type": 3, "name": "テキスト", "description": "「3時間20分」のような文章でも記録できます" }
+		]
+	},
+	{ "name": "competitions", "description": "締切が近いコンペを3件表示します" },
+	{
+		"name": "entry",
+		"description": "コンペの応募エントリを登録します",
+		"options": [
+			{ "type": 3, "name": "url", "description": "コンペのURL", "required": true },
+			{ "type": 3, "name": "name", "description": "コンペ名（省略時はURLから推定）" }
+		]
+	}
+]
