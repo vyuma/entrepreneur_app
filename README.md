@@ -401,6 +401,7 @@ npm run deploy
 
 - DB の変更: `migrations/` に SQL を追加し、`npx cf d1 migrations apply <DATABASE_ID> --dir migrations` のあとにデプロイ
 - コマンドの変更: `src/bot/commands.json` を直して `python3 scripts/register_commands.py --env <.env>`
+- 定期処理（5分ごと）: 未投稿の活動申請、締切リマインド、ランキングの発表（`src/bot/ranking.ts`。週間は日曜21時、月間は1日21時。上位者にポイントを付与）
 - `DISCORD_ENABLED`（`cloudflare.config.ts`）が `"true"` のときだけ Discord への投稿を行う
 
 ### 画面（`front`）

@@ -33,6 +33,8 @@ function reasonLabel(reason: string): string {
     return `朝活タスク（${reason.slice("morning_task:".length)}）`;
   if (reason.startsWith("morning:"))
     return `朝活チェックイン（${reason.slice("morning:".length)}）`;
+  if (reason.startsWith("ranking:"))
+    return `ランキング（${reason.slice("ranking:".length)}）`;
   return "時間ボーナス";
 }
 

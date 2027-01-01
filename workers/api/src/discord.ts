@@ -16,6 +16,15 @@ export type Embed = {
 	thumbnail?: { url: string };
 };
 
+export class DiscordError extends Error {
+	constructor(
+		readonly status: number,
+		message: string,
+	) {
+		super(message);
+	}
+}
+
 export const discordEnabled = (env: Env): boolean => env.DISCORD_ENABLED === "true";
 
 export async function discord<T = unknown>(env: Env, method: string, path: string, body?: unknown): Promise<T> {
@@ -38,7 +47,10 @@ export async function discord<T = unknown>(env: Env, method: string, path: strin
 			continue;
 		}
 		// Webhook の URL にはトークンが含まれるので、エラーにはパスの先頭だけを出す
-		if (!res.ok) throw new Error(`Discord ${method} /${path.split("/")[1]} ${res.status}: ${(await res.text()).slice(0, 300)}`);
+		if (!res.ok) {
+			const detail = (await res.text()).slice(0, 300);
+			throw new DiscordError(res.status, `Discord ${method} /${path.split("/")[1]} ${res.status}: ${detail}`);
+		}
 		return (res.status === 204 ? null : await res.json()) as T;
 	}
 }

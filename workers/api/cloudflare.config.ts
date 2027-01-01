@@ -23,7 +23,7 @@ export default defineConfig({
 		},
 		triggers: [
 			triggers.fetch({ pattern: "entrepreneur.nuestar.app/discord/*", zone: "nuestar.app" }),
-			// 未投稿の活動申請・締切リマインド
+			// 未投稿の活動申請・締切リマインド・週間と月間のランキング
 			triggers.scheduled({ schedule: "*/5 * * * *" }),
 		],
 		exports: {
@@ -46,6 +46,8 @@ export default defineConfig({
 			DISCORD_ADMIN_CHANNEL_ID: bindings.secret(),
 			DISCORD_CATEGORY_ID: bindings.secret(),
 			DISCORD_INTRO_CHANNEL_ID: bindings.secret(),
+			// ランキングの発表先（週間は日曜 21 時、月間は 1 日の 21 時）
+			DISCORD_RANKING_CHANNEL_ID: bindings.secret(),
 			MASTER_DISCORD_ID: bindings.secret(),
 			// nuestar コンペ API の管理トークン（x-admin-token）
 			ADMIN_API_TOKEN: bindings.secret(),

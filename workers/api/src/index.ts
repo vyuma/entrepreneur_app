@@ -5,6 +5,7 @@
 
 import { Hono } from "hono";
 import { type Interaction, handleInteraction, verifySignature } from "./bot/interactions";
+import { postRankings } from "./bot/ranking";
 import { sendReminders } from "./bot/reminders";
 import type { AppEnv, Env } from "./env";
 import { HttpError, safeEqual } from "./http";
@@ -71,7 +72,12 @@ app.route("/api/books", books);
 export default {
 	fetch: app.fetch,
 	async scheduled(_controller, env) {
-		const jobs = { activities: publishPending(env), reminders: sendReminders(env), cache: pruneCache(env) };
+		const jobs = {
+			activities: publishPending(env),
+			reminders: sendReminders(env),
+			ranking: postRankings(env),
+			cache: pruneCache(env),
+		};
 		const results = await Promise.allSettled(Object.values(jobs));
 		results.forEach((r, i) => {
 			if (r.status === "rejected") console.error("定期処理に失敗", Object.keys(jobs)[i], r.reason);

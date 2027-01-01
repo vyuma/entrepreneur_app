@@ -10,6 +10,7 @@ export interface Env {
 	DISCORD_ADMIN_CHANNEL_ID: string;
 	DISCORD_CATEGORY_ID: string;
 	DISCORD_INTRO_CHANNEL_ID?: string;
+	DISCORD_RANKING_CHANNEL_ID?: string;
 	MASTER_DISCORD_ID?: string;
 	ADMIN_API_TOKEN?: string;
 	GOOGLE_BOOKS_API_KEY?: string;

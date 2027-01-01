@@ -29,6 +29,12 @@ function reasonLabel(reason: string) {
       manual: false,
     };
   }
+  if (reason.startsWith("ranking:")) {
+    return {
+      text: `ランキング（${reason.slice("ranking:".length)}）`,
+      manual: false,
+    };
+  }
   return { text: reason, manual: false };
 }
 
